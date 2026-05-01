@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monta Business Model Calculator</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  background: #f5f6fa;
+  min-height: 100vh;
+  padding: 32px 24px 56px;
+  color: #1a202c;
+}
+
+/* ── Language toggle ── */
+.lang-toggle {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  background: #fff;
+  border-radius: 20px;
+  padding: 4px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.14);
+  display: flex;
+  gap: 2px;
+  z-index: 100;
+}
+.lang-btn {
+  padding: 5px 14px;
+  border: none;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  color: #718096;
+  transition: background .15s, color .15s;
+}
+.lang-btn.active {
+  background: #1a202c;
+  color: #fff;
+}
+
+.page-title {
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 22px;
+  color: #1a202c;
+}
+
+/* ── Parameters ── */
+.params-panel {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px 24px 18px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+  max-width: 1080px;
+  margin: 0 auto 28px;
+}
+.params-cols { display: flex; gap: 0; }
+
+.p-section {
+  flex: 1;
+  padding: 0 20px;
+  border-right: 1px solid #edf2f7;
+}
+.p-section:first-child { padding-left: 0; }
+.p-section:last-child  { padding-right: 0; border-right: none; }
+
+.p-title {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #a0aec0;
+  margin-bottom: 12px;
+}
+.p-rows { display: flex; flex-direction: column; gap: 9px; }
+.p-row  { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.p-label { font-size: 12px; color: #718096; white-space: nowrap; flex-shrink: 0; }
+
+.iw {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: #f7f9fc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 7px;
+  padding: 5px 8px;
+  min-width: 86px;
+  transition: border-color .15s;
+}
+.iw:focus-within { border-color: #4299e1; background: #fff; }
+.iw-pre { font-size: 12px; color: #a0aec0; font-weight: 600; }
+.iw input {
+  border: none; background: transparent;
+  font-size: 13px; font-weight: 700; color: #1a202c;
+  width: 52px; outline: none; text-align: right;
+}
+.iw-suf { font-size: 11px; color: #a0aec0; }
+
+.p-row.derived .iw { background: #f0f4f8; border-color: transparent; cursor: default; }
+.p-row.derived .iw input { color: #718096; cursor: default; }
+
+/* Derived stats bar */
+.derived-bar {
+  display: flex;
+  gap: 32px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #f0f4f8;
+  justify-content: center;
+}
+.d-stat { text-align: center; }
+.d-stat .dv { font-size: 16px; font-weight: 800; color: #1a202c; }
+.d-stat .dl { font-size: 10px; color: #a0aec0; margin-top: 1px; }
+
+/* ── Section label ── */
+.section-label {
+  font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1px;
+  color: #a0aec0;
+  max-width: 1080px;
+  margin: 0 auto 10px;
+}
+
+/* ── Flow ── */
+.flow-wrap { max-width: 1080px; margin: 0 auto; }
+.flow { display: flex; align-items: center; }
+
+.node {
+  background: #fff;
+  border-radius: 14px;
+  padding: 16px 14px;
+  text-align: center;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  flex: 1; min-width: 0;
+}
+.node .n-emoji { font-size: 26px; margin-bottom: 5px; }
+.node .n-name  { font-size: 14px; font-weight: 700; }
+.node .n-desc  { font-size: 11px; color: #a0aec0; margin-top: 2px; }
+
+.node.n-monta { background: linear-gradient(135deg, #1a202c, #2d3748); }
+.node.n-monta .n-name { color: #fff; }
+.node.n-dealer { border: 1.5px solid #bee3f8; }
+
+.connector {
+  flex-shrink: 0; width: 100px;
+  display: flex; flex-direction: column;
+  align-items: center; gap: 3px; padding: 0 4px;
+}
+.c-label { font-size: 12px; font-weight: 700; text-align: center; line-height: 1.3; }
+.c-sub   { font-size: 10px; color: #a0aec0; text-align: center; line-height: 1.3; }
+.c-shaft { display: flex; align-items: center; width: 100%; }
+.c-line  { flex: 1; height: 2px; background: #cbd5e0; }
+.c-tip   { width:0; height:0; border-top:6px solid transparent; border-bottom:6px solid transparent; border-left:9px solid #cbd5e0; }
+
+/* ── Gateway ── */
+.gateway-block {
+  background: #fff5f5;
+  border: 1.5px dashed #fc8181;
+  border-radius: 11px;
+  padding: 10px 16px;
+  display: flex; align-items: center; gap: 12px;
+  max-width: 1080px;
+  margin: 10px auto 28px;
+}
+.g-icon  { font-size: 20px; flex-shrink: 0; }
+.g-label { font-size: 12px; font-weight: 700; color: #c53030; }
+.g-sub   { font-size: 10px; color: #fc8181; margin-top: 2px; }
+.g-amt   { font-size: 16px; font-weight: 800; color: #e53e3e; margin-left: auto; white-space: nowrap; }
+
+/* ── Breakdown ── */
+.breakdown { display: flex; gap: 14px; max-width: 1080px; margin: 0 auto; }
+
+.b-card {
+  flex: 1;
+  background: #fff;
+  border-radius: 14px;
+  padding: 18px 16px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+  border: 2px solid transparent;
+  transition: border-color .2s;
+}
+.b-icon   { font-size: 22px; margin-bottom: 5px; }
+.b-who    { font-size: 11px; font-weight: 700; color: #a0aec0; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.b-net    { font-size: 24px; font-weight: 800; margin-bottom: 2px; transition: color .2s; }
+.b-netlbl { font-size: 10px; color: #a0aec0; margin-bottom: 10px; }
+.b-divider { height: 1px; background: #f0f4f8; margin: 8px 0; }
+.b-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; color: #718096; padding: 3px 0; }
+.b-row .bv { font-weight: 700; }
+.b-row.cost   .bv { color: #e53e3e; }
+.b-row.income .bv { color: #2b6cb0; }
+</style>
+</head>
+<body>
+
+<!-- Language toggle -->
+<div class="lang-toggle">
+  <button class="lang-btn active" onclick="setLang('en')">EN</button>
+  <button class="lang-btn" onclick="setLang('zh')">中文</button>
+</div>
+
+<div class="page-title" data-i18n="pageTitle">Monta — Business Model Calculator</div>
+
+<!-- ── Parameters ── -->
+<div class="params-panel">
+  <div class="params-cols">
+
+    <!-- Operational -->
+    <div class="p-section">
+      <div class="p-title" data-i18n="sOps">Operational</div>
+      <div class="p-rows">
+        <div class="p-row">
+          <span class="p-label" data-i18n="lPorts">Charging Ports</span>
+          <div class="iw"><input type="number" id="ports" value="20" min="1"><span class="iw-suf" data-i18n="sufPorts">ports</span></div>
+        </div>
+        <div class="p-row">
+          <span class="p-label" data-i18n="lOpd">Orders / Port / Day</span>
+          <div class="iw"><input type="number" id="opd" value="10" min="1"></div>
+        </div>
+        <div class="p-row">
+          <span class="p-label" data-i18n="lPrice">Price per Order</span>
+          <div class="iw"><span class="iw-pre">£</span><input type="number" id="price" value="20" min="0.01" step="0.01"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Commission -->
+    <div class="p-section">
+      <div class="p-title" data-i18n="sComm">Commission (% of GMV)</div>
+      <div class="p-rows">
+        <div class="p-row">
+          <span class="p-label" data-i18n="lTotal">Total</span>
+          <div class="iw"><input type="number" id="commTotal" value="8" min="0" max="100" step="0.1"><span class="iw-suf">%</span></div>
+        </div>
+        <div class="p-row">
+          <span class="p-label" data-i18n="lDealerShare">Dealer's share</span>
+          <div class="iw"><input type="number" id="commDealer" value="6" min="0" max="100" step="0.1"><span class="iw-suf">%</span></div>
+        </div>
+        <div class="p-row derived">
+          <span class="p-label" style="color:#a0aec0" data-i18n="lMontaKeeps">Monta keeps</span>
+          <div class="iw"><input type="number" id="commMonta" value="2" readonly><span class="iw-suf">%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subscription -->
+    <div class="p-section">
+      <div class="p-title" data-i18n="sSub">Subscription / Port / Mo</div>
+      <div class="p-rows">
+        <div class="p-row">
+          <span class="p-label" data-i18n="lTotal">Total</span>
+          <div class="iw"><span class="iw-pre">£</span><input type="number" id="subTotal" value="6.75" min="0" step="0.01"></div>
+        </div>
+        <div class="p-row">
+          <span class="p-label" data-i18n="lDealerShare">Dealer's share</span>
+          <div class="iw"><span class="iw-pre">£</span><input type="number" id="subDealer" value="2.75" min="0" step="0.01"></div>
+        </div>
+        <div class="p-row derived">
+          <span class="p-label" style="color:#a0aec0" data-i18n="lMontaKeeps">Monta keeps</span>
+          <div class="iw"><span class="iw-pre">£</span><input type="number" id="subMonta" value="4.00" readonly></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gateway -->
+    <div class="p-section">
+      <div class="p-title" data-i18n="sGW">Payment Gateway (Monta pays)</div>
+      <div class="p-rows">
+        <div class="p-row">
+          <span class="p-label" data-i18n="lGwRate">Rate (% of GMV)</span>
+          <div class="iw"><input type="number" id="gwPct" value="1.7" min="0" step="0.01"><span class="iw-suf">%</span></div>
+        </div>
+        <div class="p-row">
+          <span class="p-label" data-i18n="lGwTxn">Per Transaction</span>
+          <div class="iw"><span class="iw-pre">£</span><input type="number" id="gwTxn" value="0.20" min="0" step="0.01"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Derived stats bar -->
+  <div class="derived-bar">
+    <div class="d-stat">
+      <div class="dv" id="d-orders">6,000</div>
+      <div class="dl" data-i18n="dlOrders">orders / month</div>
+    </div>
+    <div class="d-stat">
+      <div class="dv" id="d-gmv">£120,000</div>
+      <div class="dl" data-i18n="dlGMV">GMV / month</div>
+    </div>
+    <div class="d-stat">
+      <div class="dv" id="d-monta-share">2% + £4.00 / port</div>
+      <div class="dl" data-i18n="dlMontaShare">Monta's net share (before gateway)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Flow ── -->
+<div class="section-label" data-i18n="slFlow">Monthly flow</div>
+<div class="flow-wrap">
+  <div class="flow">
+
+    <div class="node">
+      <div class="n-emoji">🚗</div>
+      <div class="n-name" data-i18n="nEVDriver">EV Driver</div>
+      <div class="n-desc" data-i18n="nEVDriverDesc">Pays for charging</div>
+    </div>
+
+    <div class="connector">
+      <div class="c-label" style="color:#276749" id="fl-gmv">£120,000</div>
+      <div class="c-shaft"><div class="c-line"></div><div class="c-tip"></div></div>
+      <div class="c-sub" data-i18n="cPerMonth">/ month</div>
+    </div>
+
+    <div class="node">
+      <div class="n-emoji">⚡</div>
+      <div class="n-name" data-i18n="nCPO">CPO</div>
+      <div class="n-desc" data-i18n="nCPODesc">Charge Point Operator</div>
+    </div>
+
+    <div class="connector">
+      <div class="c-label" style="color:#3b6fce" id="fl-cpo-fee">8% + £6.75</div>
+      <div class="c-shaft"><div class="c-line"></div><div class="c-tip"></div></div>
+      <div class="c-sub" data-i18n="cCommSub">commission + sub/port/mo</div>
+    </div>
+
+    <div class="node n-monta">
+      <div class="n-emoji">🔌</div>
+      <div class="n-name" data-i18n="nMonta">Monta</div>
+      <div class="n-desc" style="color:#718096" data-i18n="nMontaDesc">Collects &amp; distributes</div>
+    </div>
+
+    <div class="connector">
+      <div class="c-label" style="color:#2b6cb0" id="fl-dealer-fee">6% + £2.75</div>
+      <div class="c-shaft"><div class="c-line"></div><div class="c-tip"></div></div>
+      <div class="c-sub" data-i18n="cDealerShare">dealer share / port</div>
+    </div>
+
+    <div class="node n-dealer">
+      <div class="n-emoji">🏢</div>
+      <div class="n-name" data-i18n="nDealer">Dealer</div>
+      <div class="n-desc" data-i18n="nDealerDesc">Channel partner</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── Gateway ── -->
+<div class="gateway-block">
+  <span class="g-icon">💳</span>
+  <div>
+    <div class="g-label" data-i18n="gLabel">Payment Gateway — paid by Monta</div>
+    <div class="g-sub" id="gw-detail"></div>
+  </div>
+  <div class="g-amt" id="fl-gw">–£3,240</div>
+</div>
+
+<!-- ── Breakdown ── -->
+<div class="section-label" data-i18n="slBreakdown">Monthly breakdown per party</div>
+<div class="breakdown">
+
+  <div class="b-card">
+    <div class="b-icon">⚡</div>
+    <div class="b-who" data-i18n="nCPO">CPO</div>
+    <div class="b-net" style="color:#276749" id="cpo-net">£110,265</div>
+    <div class="b-netlbl" data-i18n="cardNetRev">net revenue</div>
+    <div class="b-divider"></div>
+    <div class="b-row"><span data-i18n="rGross">Gross revenue</span><span class="bv" id="cpo-gross">£120,000</span></div>
+    <div class="b-row cost"><span id="cpo-cl">– Commission (8%)</span><span class="bv" id="cpo-comm">–£9,600</span></div>
+    <div class="b-row cost"><span id="cpo-sl">– Subscription (20 × £6.75)</span><span class="bv" id="cpo-sub">–£135</span></div>
+  </div>
+
+  <div class="b-card">
+    <div class="b-icon">🏢</div>
+    <div class="b-who" data-i18n="nDealer">Dealer</div>
+    <div class="b-net" style="color:#2b6cb0" id="dealer-net">£7,255</div>
+    <div class="b-netlbl" data-i18n="cardTotalInc">total income</div>
+    <div class="b-divider"></div>
+    <div class="b-row income"><span id="dealer-cl">Commission (6%)</span><span class="bv" id="dealer-comm">£7,200</span></div>
+    <div class="b-row income"><span id="dealer-sl">Subscription (20 × £2.75)</span><span class="bv" id="dealer-sub">£55</span></div>
+  </div>
+
+  <div class="b-card" id="monta-card">
+    <div class="b-icon">🔌</div>
+    <div class="b-who" data-i18n="nMonta">Monta</div>
+    <div class="b-net" id="monta-net">–£760</div>
+    <div class="b-netlbl" data-i18n="cardNetGW">net after gateway</div>
+    <div class="b-divider"></div>
+    <div class="b-row income"><span id="monta-cl">Commission (2%)</span><span class="bv" style="color:#276749" id="monta-comm">£2,400</span></div>
+    <div class="b-row income"><span id="monta-sl">Subscription (20 × £4.00)</span><span class="bv" style="color:#276749" id="monta-sub">£80</span></div>
+    <div class="b-row cost"><span data-i18n="rGateway">💳 Payment gateway</span><span class="bv" id="monta-gw">–£3,240</span></div>
+  </div>
+
+</div>
+
+<script>
+/* ── Translations ── */
+const T = {
+  en: {
+    pageTitle:    'Monta — Business Model Calculator',
+    sOps:         'Operational',
+    sComm:        'Commission (% of GMV)',
+    sSub:         'Subscription / Port / Mo',
+    sGW:          'Payment Gateway (Monta pays)',
+    lPorts:       'Charging Ports',
+    lOpd:         'Orders / Port / Day',
+    lPrice:       'Price per Order',
+    lTotal:       'Total',
+    lDealerShare: "Dealer's share",
+    lMontaKeeps:  'Monta keeps',
+    lGwRate:      'Rate (% of GMV)',
+    lGwTxn:       'Per Transaction',
+    sufPorts:     'ports',
+    dlOrders:     'orders / month',
+    dlGMV:        'GMV / month',
+    dlMontaShare: "Monta's net share (before gateway)",
+    slFlow:       'Monthly flow',
+    slBreakdown:  'Monthly breakdown per party',
+    nEVDriver:    'EV Driver',
+    nEVDriverDesc:'Pays for charging',
+    nCPO:         'CPO',
+    nCPODesc:     'Charge Point Operator',
+    nMonta:       'Monta',
+    nMontaDesc:   'Collects & distributes',
+    nDealer:      'Dealer',
+    nDealerDesc:  'Channel partner',
+    cPerMonth:    '/ month',
+    cCommSub:     'commission + sub/port/mo',
+    cDealerShare: 'dealer share / port',
+    gLabel:       'Payment Gateway — paid by Monta',
+    cardNetRev:   'net revenue',
+    cardTotalInc: 'total income',
+    cardNetGW:    'net after gateway',
+    rGross:       'Gross revenue',
+    rGateway:     '💳 Payment gateway',
+    // Dynamic templates
+    rCommCost:    (p)    => `– Commission (${p}%)`,
+    rSubCost:     (n, a) => `– Subscription (${n} × £${a})`,
+    rComm:        (p)    => `Commission (${p}%)`,
+    rSub:         (n, a) => `Subscription (${n} × £${a})`,
+    gwDetail:     (gp, gmv, gt, ord, pc, tc) =>
+                    `${gp}% × ${gmv} + £${gt} × ${ord} txns = £${pc} + £${tc}`,
+    montaShare:   (cp, sa) => `${cp}% + £${sa} / port`,
+  },
+  zh: {
+    pageTitle:    'Monta — 商业模式计算器',
+    sOps:         '运营参数',
+    sComm:        '佣金（占 GMV 比例）',
+    sSub:         '订阅费（每桩 / 月）',
+    sGW:          '支付网关（由 Monta 承担）',
+    lPorts:       '充电桩数量',
+    lOpd:         '订单数 / 桩 / 天',
+    lPrice:       '单笔订单金额',
+    lTotal:       '合计',
+    lDealerShare: '经销商分成',
+    lMontaKeeps:  'Monta 自留',
+    lGwRate:      '费率（占 GMV）',
+    lGwTxn:       '每笔交易费',
+    sufPorts:     '个桩',
+    dlOrders:     '订单 / 月',
+    dlGMV:        'GMV / 月',
+    dlMontaShare: 'Monta 净占比（扣网关前）',
+    slFlow:       '月度资金流向',
+    slBreakdown:  '各方月度收益明细',
+    nEVDriver:    'EV 车主',
+    nEVDriverDesc:'支付充电费用',
+    nCPO:         'CPO',
+    nCPODesc:     '充电桩运营商',
+    nMonta:       'Monta',
+    nMontaDesc:   '收款 & 分配',
+    nDealer:      '经销商',
+    nDealerDesc:  '渠道合作伙伴',
+    cPerMonth:    '/ 月',
+    cCommSub:     '佣金 + 订阅费 / 桩 / 月',
+    cDealerShare: '经销商分成 / 桩',
+    gLabel:       '支付网关 — 由 Monta 承担',
+    cardNetRev:   '净收益',
+    cardTotalInc: '总收入',
+    cardNetGW:    '扣网关后净收益',
+    rGross:       '总营收',
+    rGateway:     '💳 支付网关',
+    rCommCost:    (p)    => `– 佣金 (${p}%)`,
+    rSubCost:     (n, a) => `– 订阅费 (${n} × £${a})`,
+    rComm:        (p)    => `佣金 (${p}%)`,
+    rSub:         (n, a) => `订阅费 (${n} × £${a})`,
+    gwDetail:     (gp, gmv, gt, ord, pc, tc) =>
+                    `${gp}% × ${gmv} + £${gt} × ${ord} 笔 = £${pc} + £${tc}`,
+    montaShare:   (cp, sa) => `${cp}% + £${sa} / 桩`,
+  }
+};
+
+let lang = 'en';
+
+function setLang(l) {
+  lang = l;
+  document.querySelectorAll('.lang-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.trim() === (l === 'en' ? 'EN' : '中文'));
+  });
+  document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
+  applyLang();
+  calc();
+}
+
+function applyLang() {
+  const t = T[lang];
+  document.title = t.pageTitle;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.dataset.i18n;
+    if (typeof t[k] === 'string') el.textContent = t[k];
+  });
+}
+
+/* ── Helpers ── */
+function f(n) {
+  const abs = Math.abs(Math.round(n));
+  return (n < 0 ? '–£' : '£') + abs.toLocaleString('en-GB');
+}
+
+/* ── Calculator ── */
+function calc() {
+  const t = T[lang];
+
+  const ports = +document.getElementById('ports').value    || 0;
+  const opd   = +document.getElementById('opd').value      || 0;
+  const price = +document.getElementById('price').value    || 0;
+
+  const ctPct = +document.getElementById('commTotal').value  || 0;
+  const cdPct = +document.getElementById('commDealer').value || 0;
+  const cmPct = Math.max(0, ctPct - cdPct);
+
+  const stSub = +document.getElementById('subTotal').value   || 0;
+  const sdSub = +document.getElementById('subDealer').value  || 0;
+  const smSub = Math.max(0, stSub - sdSub);
+
+  const gwPct = +document.getElementById('gwPct').value  || 0;
+  const gwTxn = +document.getElementById('gwTxn').value  || 0;
+
+  // Derived read-only
+  document.getElementById('commMonta').value = cmPct.toFixed(1);
+  document.getElementById('subMonta').value  = smSub.toFixed(2);
+
+  // Core calculations
+  const orders        = ports * opd * 30;
+  const gmv           = orders * price;
+
+  const commTotalAmt  = gmv * ctPct  / 100;
+  const subTotalAmt   = ports * stSub;
+  const cpoNet        = gmv - commTotalAmt - subTotalAmt;
+
+  const dealerComm    = gmv * cdPct  / 100;
+  const dealerSubAmt  = ports * sdSub;
+  const dealerNet     = dealerComm + dealerSubAmt;
+
+  const montaComm     = gmv * cmPct  / 100;
+  const montaSubAmt   = ports * smSub;
+  const gwPctCost     = gmv * gwPct  / 100;
+  const gwTxnCost     = orders * gwTxn;
+  const gwTotal       = gwPctCost + gwTxnCost;
+  const montaNet      = montaComm + montaSubAmt - gwTotal;
+
+  // ── Derived bar ──
+  document.getElementById('d-orders').textContent      = orders.toLocaleString('en-GB');
+  document.getElementById('d-gmv').textContent         = f(gmv);
+  document.getElementById('d-monta-share').textContent = t.montaShare(cmPct.toFixed(1), smSub.toFixed(2));
+
+  // ── Flow ──
+  document.getElementById('fl-gmv').textContent        = f(gmv);
+  document.getElementById('fl-cpo-fee').textContent    = `${ctPct}% + £${stSub.toFixed(2)}`;
+  document.getElementById('fl-dealer-fee').textContent = `${cdPct}% + £${sdSub.toFixed(2)}`;
+
+  // ── Gateway ──
+  document.getElementById('gw-detail').textContent = t.gwDetail(
+    gwPct, f(gmv), gwTxn.toFixed(2),
+    orders.toLocaleString('en-GB'),
+    Math.round(gwPctCost).toLocaleString('en-GB'),
+    Math.round(gwTxnCost).toLocaleString('en-GB')
+  );
+  document.getElementById('fl-gw').textContent = '–£' + Math.round(gwTotal).toLocaleString('en-GB');
+
+  // ── CPO card ──
+  document.getElementById('cpo-gross').textContent  = f(gmv);
+  document.getElementById('cpo-cl').textContent     = t.rCommCost(ctPct);
+  document.getElementById('cpo-comm').textContent   = '–£' + Math.round(commTotalAmt).toLocaleString('en-GB');
+  document.getElementById('cpo-sl').textContent     = t.rSubCost(ports, stSub.toFixed(2));
+  document.getElementById('cpo-sub').textContent    = '–£' + Math.round(subTotalAmt).toLocaleString('en-GB');
+  document.getElementById('cpo-net').textContent    = f(cpoNet);
+
+  // ── Dealer card ──
+  document.getElementById('dealer-cl').textContent  = t.rComm(cdPct);
+  document.getElementById('dealer-comm').textContent = f(dealerComm);
+  document.getElementById('dealer-sl').textContent  = t.rSub(ports, sdSub.toFixed(2));
+  document.getElementById('dealer-sub').textContent = f(dealerSubAmt);
+  document.getElementById('dealer-net').textContent = f(dealerNet);
+
+  // ── Monta card ──
+  document.getElementById('monta-cl').textContent   = t.rComm(cmPct.toFixed(1));
+  document.getElementById('monta-comm').textContent = f(montaComm);
+  document.getElementById('monta-sl').textContent   = t.rSub(ports, smSub.toFixed(2));
+  document.getElementById('monta-sub').textContent  = f(montaSubAmt);
+  document.getElementById('monta-gw').textContent   = '–£' + Math.round(gwTotal).toLocaleString('en-GB');
+
+  const netEl = document.getElementById('monta-net');
+  netEl.textContent = montaNet < 0
+    ? '–£' + Math.round(Math.abs(montaNet)).toLocaleString('en-GB')
+    : f(montaNet);
+  netEl.style.color = montaNet >= 0 ? '#276749' : '#e53e3e';
+  document.getElementById('monta-card').style.borderColor = montaNet >= 0 ? '#c6f6d5' : '#fed7d7';
+}
+
+document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('input', calc));
+
+// Init
+applyLang();
+calc();
+</script>
+</body>
+</html>
